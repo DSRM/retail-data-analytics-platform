@@ -35,7 +35,7 @@ The platform follows an event-driven architecture, with Apache Kafka acting as t
 
 The application is divided into event ingestion, stream processing, data storage and insights delivery components that can be developed and scaled independently.
 
-![Application Architecture](diagrams/Architectural-diagram-Retailer-Data.drawio.png)
+![Application Architecture](diagrams/Application-Architectural-diagram.drawio.png)
 
 ### Data Flow Architecture
 
