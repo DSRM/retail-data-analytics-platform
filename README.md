@@ -1,185 +1,349 @@
-
-# Real-Time Retail Data Analytics Platform
+# Real-Time Retail Media Analytics Platform
 
 ## 1. Overview
 
-This project presents the design and a basic implementation of a real-time analytics platform for a retail data.
+This project presents the architecture and implementation of selected components of a real-time analytics platform for retail media networks.
 
-Retailers today use their websites and mobile applications to display advertisements and promote products to customers. Every interaction, such as viewing an advertisement, clicking on it, viewing a product or adding it to a shopping cart, generates valuable data.
+Retailer websites and mobile applications generate a continuous stream of customer interactions, including advertisement impressions, clicks, product views and add-to-cart events. The platform captures and processes these events to provide retailers and advertisers with meaningful insights into campaign performance.
 
-The objective of this platform is to capture these events, process them in near real time and make meaningful campaign performance insights available to retailers and advertisers through APIs.
+The proposed architecture supports high event volumes, multiple retailers, real-time and historical analytics, and independent scaling of application components.
 
-The platform is designed to support high event volumes, multiple retailers (tenants), independent data consumers and both real-time and historical analytics.
+The repository includes a working Spring Boot implementation of event ingestion and campaign insights APIs, along with the proposed production architecture.
 
-## 2. Problem Statement
+## 2. Problem Statement and Key Requirements
 
-The platform needs to handle a continuous flow of customer and advertising events generated across multiple retailer websites.
+The objective is to process customer interaction events across multiple retailer platforms and provide accurate, timely campaign performance metrics.
 
-The key challenge is to process these events reliably and efficiently while providing accurate and timely campaign metrics.
+The platform should address the following requirements:
 
-For example, advertisers should be able to understand:
+- **Event ingestion:** Capture high volumes of customer and advertising events with minimal latency.
+- **Stream processing:** Process events in near real time and calculate campaign-level metrics.
+- **Stateful processing:** Track customer sessions and correlate clicks with subsequent add-to-cart events.
+- **Data storage:** Store raw events for reprocessing and aggregated data for reporting.
+- **Insights APIs:** Provide real-time and historical campaign metrics through REST APIs.
+- **Scalability:** Handle traffic spikes through horizontal scaling and distributed processing.
+- **Multi-tenancy:** Support multiple retailers while maintaining tenant-level data isolation.
+- **Reliability:** Handle duplicate events, processing failures and recovery.
+- **Observability:** Monitor application health, throughput, latency and infrastructure performance.
+- **Cost efficiency:** Balance processing capacity, storage requirements and infrastructure costs.
 
-- How many times their advertisements were displayed.
-- How many customers clicked on an advertisement.
-- How many customers added the advertised product to their basket after clicking the advertisement.
-- How campaign performance changes over time.
+## 3. Proposed Architecture
 
-The solution should also support historical reporting, tenant-level data isolation, scalability and recovery from processing failures.
+The platform follows an event-driven architecture, with Apache Kafka acting as the central event streaming layer.
 
-## 3. Key Requirements
+### Application Architecture
 
-The proposed solution addresses the following requirements:
+The application is divided into event ingestion, stream processing, data storage and insights delivery components that can be developed and scaled independently.
 
-- **Event ingestion:** Capture high volumes of events such as impressions, clicks, product views and add-to-cart activities.
-- **Real-time processing:** Process incoming events with low latency and calculate campaign-level metrics.
-- **Event correlation:** Connect related customer activities across a session to identify click-to-basket conversions.
-- **Data storage:** Maintain raw events for historical analysis and aggregated data for faster reporting.
-- **Insights APIs:** Provide campaign performance metrics through REST APIs.
-- **Scalability:** Support traffic spikes through horizontal scaling and distributed processing.
-- **Multi-tenancy:** Support multiple retailers while maintaining strict tenant-level data isolation.
-- **Reliability:** Handle duplicate events, retries, processing failures and recovery.
-- **Observability:** Monitor application health, processing delays, throughput, errors and infrastructure performance.
+![Application Architecture](diagrams/Architectural-diagram-Retailer-Data.drawio.png)
 
-## 4. Proposed Architecture
+### Data Flow Architecture
 
-The solution follows an event-driven architecture using Apache Kafka as the central event streaming platform.
+1. Retailer websites and mobile applications capture customer interaction events.
+2. Amazon API Gateway forwards incoming requests to the Spring Boot Event Ingestion Service.
+3. The ingestion service validates events and publishes accepted events to Amazon MSK (Kafka).
+4. Apache Flink performs deduplication, session tracking, event correlation and campaign aggregation.
+5. Amazon ElastiCache for Redis stores real-time campaign metrics.
+6. Amazon S3 stores raw and processed events for historical analysis and reprocessing.
+7. Amazon Redshift supports historical analytics and campaign reporting.
+8. Amazon RDS for MySQL maintains tenant information, user data, retailer configurations and campaign metadata.
+9. Spring Boot Insights APIs retrieve campaign metrics from Redis and Redshift.
+10. Retailer and advertiser dashboards consume the Insights APIs.
 
-The high-level data flow is:
+![Data Flow Architecture](diagrams/Data-architecture-diagram.drawio.png)
 
-1. A JavaScript tracking SDK or retailer application captures customer interactions.
-2. Events are sent to the Event Ingestion Service through REST APIs.
-3. The ingestion service validates incoming events and publishes them to Amazon MSK (Kafka).
-4. Apache Flink consumes the events and performs validation, deduplication, event correlation and real-time aggregation.
-5. Redis maintains frequently accessed campaign metrics for low-latency queries.
-6. Raw events are archived in Amazon S3 for historical analysis and reprocessing.
-7. Amazon Redshift supports analytical queries on historical and aggregated data.
-8. Spring Boot Insights APIs expose campaign metrics to advertisers and retailers.
+### Deployment Architecture
 
-Amazon RDS MySQL is used for transactional information such as retailer configurations, campaign metadata and tenant-related information.
+The proposed deployment uses AWS-managed services and containerised Spring Boot applications running on Amazon EKS across multiple Availability Zones.
 
-## 5. Technology Stack
+Application load balancing, horizontal scaling, network isolation, security controls and failure recovery are considered as part of the deployment design.
+
+Application, data flow and deployment architecture diagrams are maintained separately in the repository.
+
+![Deployment Architecture](diagrams/Deployment-Architectural-diagram.png)
+
+## 4. Technology Stack
 
 | Area | Technology |
 |---|---|
 | Backend development | Java 21, Spring Boot |
-| Event ingestion | REST APIs |
+| API development | REST APIs |
+| API management | Amazon API Gateway |
+| Load balancing | AWS Application Load Balancer |
 | Event streaming | Apache Kafka (Amazon MSK) |
 | Stream processing | Apache Flink |
-| Transactional database | Amazon RDS MySQL |
+| Transactional database | Amazon RDS for MySQL |
 | Real-time metrics | Amazon ElastiCache for Redis |
-| Raw event storage | Amazon S3 |
-| Analytical warehouse | Amazon Redshift |
-| Containerization | Docker |
-| Orchestration | Amazon EKS / Kubernetes |
+| Raw and processed event storage | Amazon S3 |
+| Historical analytics | Amazon Redshift |
+| Containerisation | Docker |
+| Container orchestration | Amazon EKS / Kubernetes |
 | Monitoring | Amazon CloudWatch, Prometheus, Grafana |
-| Distributed tracing | OpenTelemetry |
-| Security | OAuth 2.0, JWT, AWS IAM, TLS |
+| Security | OAuth 2.0, JWT, AWS IAM, TLS, AWS WAF |
 | API documentation | OpenAPI / Swagger |
+| Build tool | Maven |
 
-## 6. Insights APIs
+### Technology Selection
 
-The platform exposes the following campaign-level APIs:
+- **Kafka:** Durable event streaming with partitioning, replay and independent consumers.
+- **Flink:** Low-latency, stateful stream processing and event correlation.
+- **Redis:** Fast retrieval of real-time campaign aggregates.
+- **S3:** Durable and cost-effective storage for historical events and reprocessing.
+- **Redshift:** Analytical queries and historical campaign reporting.
+- **MySQL:** Transactional storage for tenant, user and campaign metadata.
+- **EKS:** Independent deployment and horizontal scaling of application services.
 
-| Method | Endpoint | Purpose |
+The current implementation uses Java, Spring Boot, Maven and in-memory storage. The remaining technologies form part of the proposed production architecture.
+
+## 5. Insights APIs
+
+The following APIs provide campaign-level performance metrics:
+
+| Method | Endpoint | Description |
 |---|---|---|
-| GET | `/ad/{campaignID}/clicks` | Customers who clicked the ad |
-| GET | `/ad/{campaignID}/impressions` | Customers who viewed the ad |
-| GET | `/ad/{campaignID}/clickToBasket` | Customers who added a product after clicking the ad |
+| GET | `/ad/{campaignID}/clicks` | Number of unique customers who clicked the advertisement |
+| GET | `/ad/{campaignID}/impressions` | Number of unique customers who viewed the advertisement |
+| GET | `/ad/{campaignID}/clickToBasket` | Number of unique customers who added a product to their basket after clicking the advertisement |
 
-All three return the same shape: `tenantId`, `campaignId`, `metric`, `count`, and, when a window was requested, `from` and `to`.
+### Request Parameters
 
-Leave `from` and `to` off to read the running aggregate. Pass both as ISO-8601 timestamps, for example `2026-12-01T00:00:00Z`, to count only what falls in that window. The window can be at most 90 days, and both ends are inclusive.
+| Parameter | Location | Required | Description |
+|---|---|---|---|
+| campaignID | Path | Yes | Campaign identifier |
+| X-Tenant-Id | Header | Yes | Tenant identifier |
+| from | Query | No | Start of the requested time window |
+| to | Query | No | End of the requested time window |
 
-Each endpoint counts customers, not raw events. A second click or impression from the same customer does not increase the count. Click-to-basket counts a customer once, and only when an add-to-cart arrives after a click in the same session. A basket with no earlier click is ignored.
+### Sample Response
 
-The sample reads the retailer from `X-Tenant-Id`. A deployed API should take that from the authenticated caller, not from a header the client can set.
-
-## 7. Key Design Considerations
-
-The architecture considers the following aspects:
-
-- **Scalability:** Distributed event processing, Kafka partitioning and Kubernetes horizontal pod autoscaling.
-- **Reliability:** At-least-once event delivery, idempotent processing, retries and dead-letter queues.
-- **Data consistency:** Handling duplicate and late-arriving events and reconciling real-time aggregates with historical analytics.
-- **Multi-tenancy:** Tenant-aware event processing, access controls and data isolation.
-- **Security:** Authentication, authorization, encryption and secure management of application credentials.
-- **Observability:** Centralized logging, metrics, distributed tracing and alerting.
-- **Cost optimization:** Separating real-time query workloads from long-term storage and historical analytics.
-
-## 8. Repository Structure
-
-The runnable application uses the standard Maven layout:
-
+```json
+{
+  "tenantId": "retailer-1",
+  "campaignId": "camp-1",
+  "metric": "clicks",
+  "count": 125
+}
 ```
+
+### Business Rules
+
+- Each metric counts unique customers rather than individual events.
+- Repeated impressions or clicks by the same customer do not increase the respective count.
+- Click-to-basket counts customers who add a product to their basket after a qualifying click within the same session.
+- Add-to-cart events without a preceding qualifying click are excluded from click-to-basket metrics.
+- Both `from` and `to` must be provided for time-windowed queries.
+- Time windows use ISO-8601 timestamps, have inclusive boundaries and cannot exceed 90 days.
+- Requests without a time window return the available running aggregate.
+- All campaign metrics are scoped to the respective tenant.
+
+In production, recent metrics would be retrieved from Redis and historical metrics from Redshift, with appropriate reconciliation to prevent double-counting customers.
+
+Tenant identity would be derived from the authenticated caller rather than relying on a client-supplied header.
+
+## 6. Event Ingestion
+
+The reference implementation provides an endpoint for submitting customer interaction events.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/events` | Submit a customer interaction event |
+
+### Supported Event Types
+
+- `IMPRESSION`
+- `CLICK`
+- `PRODUCT_VIEW`
+- `ADD_TO_CART`
+
+### Sample Event
+
+```json
+{
+  "eventId": "evt-1",
+  "tenantId": "retailer-1",
+  "campaignId": "camp-1",
+  "customerId": "cust-1",
+  "sessionId": "sess-1",
+  "eventType": "CLICK",
+  "productId": "sku-1",
+  "occurredAt": "2026-12-01T10:00:00Z"
+}
+```
+
+The `occurredAt` field is optional and defaults to the event acceptance time when not provided.
+
+Repeated event IDs within the same tenant are not counted again.
+
+In the proposed production implementation, accepted events would be published to Kafka for asynchronous processing by downstream consumers.
+
+## 7. Application Design and Repository Structure
+
+The Spring Boot application follows a layered structure to separate API handling, business logic and data models.
+
+```text
 retail-data-analytics-platform/
 ├── pom.xml
-├── src/main/java/com/retailanalytics/platform/
-│   ├── RetailDataAnalyticsPlatformApplication.java
-│   ├── api/
-│   ├── model/
-│   └── service/
-├── src/main/resources/application.properties
-└── src/test/java/com/retailanalytics/platform/
+├── README.md
+├── src/
+│   ├── main/
+│   │   ├── java/com/retailanalytics/platform/
+│   │   │   ├── RetailDataAnalyticsPlatformApplication.java
+│   │   │   ├── api/
+│   │   │   ├── model/
+│   │   │   └── service/
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/
+│       └── java/com/retailanalytics/platform/
 ```
 
-Further design material can sit alongside the application:
+### Application Layers
 
-- `docs/` – Architecture, detailed design, technology decisions and technical documentation.
-- `diagrams/` – High-level architecture, event flow and deployment diagrams.
-- `infrastructure/` – Docker, Kafka and Kubernetes configuration.
-- `sample-data/` – Sample event payloads and API responses.
+- **API layer:** Handles HTTP requests, input validation and response construction.
+- **Service layer:** Contains event processing, metric calculation and business rules.
+- **Model layer:** Defines event structures and API response models.
+- **Storage:** Maintains event and campaign metric state in memory.
 
-## 9. Scope and Implementation Approach
+### Design Principles
 
-This repository contains the proposed solution architecture along with a working basic implementation of selected components.
+- Separation of concerns and single responsibility.
+- Dependency injection and loose coupling.
+- Reusable business logic and consistent API contracts.
+- Maintainable, extensible and testable code.
+- Tenant-aware event processing and metric calculation.
 
-The initial implementation focuses on event ingestion and campaign insights APIs. Kafka integration, stream-processing logic and infrastructure components will be developed incrementally to demonstrate the core concepts.
+The production implementation would introduce storage interfaces and adapters for Kafka, Redis, Redshift and MySQL without changing the external API contracts.
 
-The architecture also documents production considerations such as high availability, large-scale deployment, monitoring, security, disaster recovery and multi-tenant isolation.
+## 8. Running the Project and Testing
 
-The objective is to demonstrate the complete solution design while keeping the implementation focused on the most important business and technical requirements.
+### Prerequisites
 
-## 10. Running the Project
+- Java 21
+- Maven 3.9 or newer
 
-Prerequisites: Java 21 and Maven 3.9 or newer.
+### Start the Application
 
 ```bash
 mvn spring-boot:run
 ```
 
-The application listens on http://localhost:8080. This slice stores campaign counters in memory, so they reset when the process stops. Kafka, Flink, Redis and the warehouse described above are not required to start it.
+The application runs at `http://localhost:8080`.
 
-### Ingest an event
+No external infrastructure is required to run the current implementation.
+
+### Ingest Sample Events
+
+**Impression:**
 
 ```bash
 curl -s -X POST http://localhost:8080/events \
   -H 'Content-Type: application/json' \
-  -d '{"eventId":"evt-1","tenantId":"retailer-1","campaignId":"camp-1","customerId":"cust-1","sessionId":"sess-1","eventType":"CLICK","productId":"sku-1"}'
+  -d '{"eventId":"evt-1","tenantId":"retailer-1","campaignId":"camp-1","customerId":"cust-1","sessionId":"sess-1","eventType":"IMPRESSION","productId":"sku-1","occurredAt":"2026-12-01T10:00:00Z"}'
 ```
 
-`eventType` is one of `IMPRESSION`, `CLICK`, `PRODUCT_VIEW` or `ADD_TO_CART`. Optional `occurredAt` is an ISO-8601 timestamp. When it is missing, the server uses the time it accepted the event. A repeated `eventId` for the same tenant is not counted again.
-
-### Read campaign metrics
+**Click:**
 
 ```bash
-curl -s -H 'X-Tenant-Id: retailer-1' http://localhost:8080/ad/camp-1/clicks
-curl -s -H 'X-Tenant-Id: retailer-1' http://localhost:8080/ad/camp-1/impressions
-curl -s -H 'X-Tenant-Id: retailer-1' http://localhost:8080/ad/camp-1/clickToBasket
+curl -s -X POST http://localhost:8080/events \
+  -H 'Content-Type: application/json' \
+  -d '{"eventId":"evt-2","tenantId":"retailer-1","campaignId":"camp-1","customerId":"cust-1","sessionId":"sess-1","eventType":"CLICK","productId":"sku-1","occurredAt":"2026-12-01T10:01:00Z"}'
 ```
 
-A windowed click count:
+**Add to basket:**
+
+```bash
+curl -s -X POST http://localhost:8080/events \
+  -H 'Content-Type: application/json' \
+  -d '{"eventId":"evt-3","tenantId":"retailer-1","campaignId":"camp-1","customerId":"cust-1","sessionId":"sess-1","eventType":"ADD_TO_CART","productId":"sku-1","occurredAt":"2026-12-01T10:02:00Z"}'
+```
+
+### Retrieve Campaign Metrics
+
+```bash
+curl -s -H 'X-Tenant-Id: retailer-1' \
+  http://localhost:8080/ad/camp-1/impressions
+
+curl -s -H 'X-Tenant-Id: retailer-1' \
+  http://localhost:8080/ad/camp-1/clicks
+
+curl -s -H 'X-Tenant-Id: retailer-1' \
+  http://localhost:8080/ad/camp-1/clickToBasket
+```
+
+For the above events, the expected count is 1 for each metric, assuming an initially empty application state.
+
+### Retrieve Time-Windowed Metrics
 
 ```bash
 curl -s -H 'X-Tenant-Id: retailer-1' \
   'http://localhost:8080/ad/camp-1/clicks?from=2026-12-01T00:00:00Z&to=2026-12-12T00:00:00Z'
 ```
 
-### Tests
+### Run Tests
 
 ```bash
 mvn test
 ```
 
----
+Key scenarios to validate include:
 
-**Note:** Traffic volumes, latency targets, availability objectives and retention periods will be finalized as design assumptions and documented separately. They are not treated as fixed requirements unless specified by the business.
+- Event ingestion and input validation.
+- Unique customer impression and click counting.
+- Duplicate event handling.
+- Click-to-basket attribution.
+- Add-to-cart events without preceding clicks.
+- Tenant and campaign-level data isolation.
+- Time-windowed metric calculation.
+- Concurrent event processing.
+
+## 9. Key Architectural Considerations
+
+- **Scalability:** Kafka partitioning, Flink parallelism, load balancing and Kubernetes horizontal pod autoscaling.
+- **State management:** Flink keyed state, state expiration and checkpointing for session tracking and event correlation.
+- **Reliability:** At-least-once delivery, idempotent processing, retries, dead-letter topics and failure recovery.
+- **Data consistency:** Event deduplication, event-time processing, watermarks and reconciliation of real-time and historical metrics.
+- **Multi-tenancy:** Tenant-aware partitioning, database queries, cache keys, access controls and resource quotas.
+- **High availability:** Multi-AZ deployments, Kafka replication, Redis failover and MySQL replication.
+- **Disaster recovery:** Database backups, Flink checkpoints, event replay and defined RPO/RTO objectives.
+- **Security:** OAuth 2.0, JWT, AWS IAM, encryption, private subnets, AWS WAF and secure credential management.
+- **Observability:** Centralised logging, API latency, Kafka consumer lag, Flink backpressure, error rates and infrastructure monitoring.
+- **Data retention:** Configurable retention policies across Kafka, Redis, S3 and Redshift based on access patterns and business requirements.
+- **Cost optimisation:** Independent scaling, storage lifecycle policies, resource utilisation monitoring and tenant-level cost tracking.
+- **Data accuracy:** Exact distinct counting where required, with approximate counting considered for large-scale analytics.
+- **Extensibility:** Support for additional event types, campaign metrics, experimentation and A/B testing without major architectural changes.
+
+## 10. Implementation Scope, Limitations and Future Enhancements
+
+The current implementation focuses on demonstrating the API design, business logic and code structure without requiring a distributed infrastructure setup.
+
+### Current Implementation
+
+- Spring Boot event ingestion and campaign insights APIs.
+- Unique customer counting for impressions, clicks and click-to-basket metrics.
+- Event deduplication and session-based event correlation.
+- Tenant-scoped and time-windowed metric calculation.
+- In-memory event and metric storage.
+
+### Known Limitations
+
+- Application data is lost when the process stops.
+- Kafka, Flink and external database integrations are not implemented.
+- Tenant identification through request headers is intended for demonstration purposes only.
+- Production-grade authentication, authorization and distributed failure recovery are not included.
+- Production-scale throughput, latency and availability have not been benchmarked.
+
+### Future Enhancements
+
+- Integrate Kafka and Flink for distributed event processing.
+- Introduce Redis, Redshift, S3 and MySQL storage integrations.
+- Implement production-grade authentication and tenant-level authorization.
+- Define configurable attribution windows and product-level matching rules.
+- Deploy application services on Amazon EKS with monitoring and autoscaling.
+- Introduce performance testing, failure recovery and historical data reconciliation.
+- Extend the platform to support A/B testing and additional campaign performance metrics.
+
+### Design Assumptions
+
+Traffic volumes, latency targets, availability objectives, attribution windows and data retention periods are treated as design assumptions and should be validated against actual business requirements.
+
+The objective is to demonstrate a scalable architecture, maintainable code and clear API contracts while keeping the reference implementation focused on the core requirements of the assignment.
