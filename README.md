@@ -27,7 +27,23 @@ The platform should address the following requirements:
 - **Observability:** Monitor application health, throughput, latency and infrastructure performance.
 - **Cost efficiency:** Balance processing capacity, storage requirements and infrastructure costs.
 
-## 3. Proposed Architecture
+## 3. Key Architectural Considerations
+
+- **Scalability:** Kafka partitioning, Flink parallelism, load balancing and Kubernetes horizontal pod autoscaling.
+- **State management:** Flink keyed state, state expiration and checkpointing for session tracking and event correlation.
+- **Reliability:** At-least-once delivery, idempotent processing, retries, dead-letter topics and failure recovery.
+- **Data consistency:** Event deduplication, event-time processing, watermarks and reconciliation of real-time and historical metrics.
+- **Multi-tenancy:** Tenant-aware partitioning, database queries, cache keys, access controls and resource quotas.
+- **High availability:** Multi-AZ deployments, Kafka replication, Redis failover and MySQL replication.
+- **Disaster recovery:** Database backups, Flink checkpoints, event replay and defined RPO/RTO objectives.
+- **Security:** OAuth 2.0, JWT, AWS IAM, encryption, private subnets, AWS WAF and secure credential management.
+- **Observability:** Centralised logging, API latency, Kafka consumer lag, Flink backpressure, error rates and infrastructure monitoring.
+- **Data retention:** Configurable retention policies across Kafka, Redis, S3 and Redshift based on access patterns and business requirements.
+- **Cost optimisation:** Independent scaling, storage lifecycle policies, resource utilisation monitoring and tenant-level cost tracking.
+- **Data accuracy:** Exact distinct counting where required, with approximate counting considered for large-scale analytics.
+- **Extensibility:** Support for additional event types, campaign metrics, experimentation and A/B testing without major architectural changes.
+
+## 4. Proposed Architecture
 
 The platform follows an event-driven architecture, with Apache Kafka acting as the central event streaming layer.
 
@@ -62,7 +78,7 @@ Application, data flow and deployment architecture diagrams are maintained separ
 
 ![Deployment Architecture](diagrams/Deployment-Architectural-diagram.png)
 
-## 4. Technology Stack
+## 5. Technology Stack
 
 | Area | Technology |
 |---|---|
@@ -95,7 +111,7 @@ Application, data flow and deployment architecture diagrams are maintained separ
 
 The current implementation uses Java, Spring Boot, Maven and in-memory storage. The remaining technologies form part of the proposed production architecture.
 
-## 5. Insights APIs
+## 6. Insights APIs
 
 The following APIs provide campaign-level performance metrics:
 
@@ -140,7 +156,7 @@ In production, recent metrics would be retrieved from Redis and historical metri
 
 Tenant identity would be derived from the authenticated caller rather than relying on a client-supplied header.
 
-## 6. Event Ingestion
+## 7. Event Ingestion
 
 The reference implementation provides an endpoint for submitting customer interaction events.
 
@@ -176,7 +192,7 @@ Repeated event IDs within the same tenant are not counted again.
 
 In the proposed production implementation, accepted events would be published to Kafka for asynchronous processing by downstream consumers.
 
-## 7. Application Design and Repository Structure
+## 8. Application Design and Repository Structure
 
 The Spring Boot application follows a layered structure to separate API handling, business logic and data models.
 
@@ -203,6 +219,7 @@ retail-data-analytics-platform/
 - **Service layer:** Contains event processing, metric calculation and business rules.
 - **Model layer:** Defines event structures and API response models.
 - **Storage:** Maintains event and campaign metric state in memory.
+- **Repository layer:** `MysqlCampaignMetadataRepository`, `RedshiftHistoricalMetricsRepository` and `S3RawEventRepository` read the MySQL, Redshift and S3 settings in `application.properties`. They stay disabled, so the in-memory APIs are unchanged.
 
 ### Design Principles
 
@@ -214,7 +231,7 @@ retail-data-analytics-platform/
 
 The production implementation would introduce storage interfaces and adapters for Kafka, Redis, Redshift and MySQL without changing the external API contracts.
 
-## 8. Running the Project and Testing
+## 9. Running the Project and Testing
 
 ### Prerequisites
 
@@ -295,22 +312,6 @@ Key scenarios to validate include:
 - Tenant and campaign-level data isolation.
 - Time-windowed metric calculation.
 - Concurrent event processing.
-
-## 9. Key Architectural Considerations
-
-- **Scalability:** Kafka partitioning, Flink parallelism, load balancing and Kubernetes horizontal pod autoscaling.
-- **State management:** Flink keyed state, state expiration and checkpointing for session tracking and event correlation.
-- **Reliability:** At-least-once delivery, idempotent processing, retries, dead-letter topics and failure recovery.
-- **Data consistency:** Event deduplication, event-time processing, watermarks and reconciliation of real-time and historical metrics.
-- **Multi-tenancy:** Tenant-aware partitioning, database queries, cache keys, access controls and resource quotas.
-- **High availability:** Multi-AZ deployments, Kafka replication, Redis failover and MySQL replication.
-- **Disaster recovery:** Database backups, Flink checkpoints, event replay and defined RPO/RTO objectives.
-- **Security:** OAuth 2.0, JWT, AWS IAM, encryption, private subnets, AWS WAF and secure credential management.
-- **Observability:** Centralised logging, API latency, Kafka consumer lag, Flink backpressure, error rates and infrastructure monitoring.
-- **Data retention:** Configurable retention policies across Kafka, Redis, S3 and Redshift based on access patterns and business requirements.
-- **Cost optimisation:** Independent scaling, storage lifecycle policies, resource utilisation monitoring and tenant-level cost tracking.
-- **Data accuracy:** Exact distinct counting where required, with approximate counting considered for large-scale analytics.
-- **Extensibility:** Support for additional event types, campaign metrics, experimentation and A/B testing without major architectural changes.
 
 ## 10. Implementation Scope, Limitations and Future Enhancements
 
